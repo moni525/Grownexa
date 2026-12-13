@@ -44,8 +44,14 @@ npm run test:ai
 npm run build
 ```
 
-## Production / Docker
+## Production / Docker & Vercel
 
+### Vercel (Frontend + Express API + Python FastAPI AI Engine)
+1. **Primary App (`Root Directory: .`)**: Uses [vercel.json](vercel.json) + [api/index.ts](api/index.ts) to serve the Vite React app and Express API (`/api/*`, `/sites/*`).
+2. **Python ML Engine (`Root Directory: ai_engine`)**: Uses [ai_engine/vercel.json](ai_engine/vercel.json) + `ai_engine/main.py` (`FastAPI` on Python Fluid Compute).
+3. Copy the deployed AI Engine URL into `AGENT_SERVICE_URL` in the Primary App's Vercel Environment Variables.
+
+### Docker Compose
 ```bash
 docker compose up --build
 ```
