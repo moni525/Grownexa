@@ -2,6 +2,8 @@ import crypto from 'node:crypto';
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import {
   agentGateway,
+  buildAiUpstreamHeaders,
+  getAiServiceBaseUrl,
   GatewayNotConfiguredError,
   GatewayUpstreamError,
   GatewayExecutionRequestSchema,
@@ -198,8 +200,9 @@ async function probeExternalAiHealth() {
   }
 
   try {
-    const res = await fetch(`${ENV.AGENT_SERVICE_URL.replace(/\/+$/, '')}/health`, {
-      signal: AbortSignal.timeout(1500),
+    const res = await fetch(`${getAiServiceBaseUrl()}/health`, {
+      headers: buildAiUpstreamHeaders(false),
+      signal: AbortSignal.timeout(5000),
     });
     if (!res.ok) {
       return {
@@ -794,16 +797,11 @@ apiRouter.post('/datasets/parse-document', requireAuth, async (req: Authenticate
     try {
       const form = new FormData();
       form.append('file', new Blob([buffer]), fileName);
-      const headers: Record<string, string> = {};
-      if (ENV.AGENT_SERVICE_API_KEY) {
-        headers['X-API-Key'] = ENV.AGENT_SERVICE_API_KEY;
-        headers.Authorization = `Bearer ${ENV.AGENT_SERVICE_API_KEY}`;
-      }
       const upstream = await fetch(
-        `${ENV.AGENT_SERVICE_URL.replace(/\/+$/, '')}/parse-document`,
+        `${getAiServiceBaseUrl()}/parse-document`,
         {
           method: 'POST',
-          headers,
+          headers: buildAiUpstreamHeaders(false),
           body: form,
           signal: AbortSignal.timeout(15000),
         },

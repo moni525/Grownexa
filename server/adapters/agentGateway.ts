@@ -121,23 +121,33 @@ export const ExternalOrchestrationResponseSchema = z
 export type GatewayExecutionPayload = z.infer<typeof GatewayExecutionRequestSchema>;
 export type GatewayOrchestrationPayload = z.infer<typeof GatewayOrchestrationRequestSchema>;
 
-function buildUpstreamHeaders(): Record<string, string> {
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
+/** Normalize the configured Python AI Engine URL, adding http:// if omitted. */
+export function getAiServiceBaseUrl(): string {
+  const rawUrl = ENV.AGENT_SERVICE_URL.replace(/\/+$/, '');
+  if (!rawUrl) return '';
+  return /^https?:\/\//i.test(rawUrl) ? rawUrl : `http://${rawUrl}`;
+}
+
+/** Build auth and Vercel Deployment Protection bypass headers for AI Engine requests. */
+export function buildAiUpstreamHeaders(includeJsonContentType = true): Record<string, string> {
+  const headers: Record<string, string> = includeJsonContentType
+    ? { 'Content-Type': 'application/json' }
+    : {};
   if (ENV.AGENT_SERVICE_API_KEY) {
     headers['X-API-Key'] = ENV.AGENT_SERVICE_API_KEY;
     headers['Authorization'] = `Bearer ${ENV.AGENT_SERVICE_API_KEY}`;
+  }
+  if (ENV.VERCEL_AI_BYPASS_SECRET) {
+    headers['x-vercel-protection-bypass'] = ENV.VERCEL_AI_BYPASS_SECRET;
   }
   return headers;
 }
 
 async function postToExternalService(path: string, body: unknown): Promise<unknown> {
-  const rawUrl = ENV.AGENT_SERVICE_URL.replace(/\/+$/, '');
-  const baseUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : `http://${rawUrl}`;
+  const baseUrl = getAiServiceBaseUrl();
   const res = await fetch(`${baseUrl}${path}`, {
     method: 'POST',
-    headers: buildUpstreamHeaders(),
+    headers: buildAiUpstreamHeaders(true),
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(20000),
   });

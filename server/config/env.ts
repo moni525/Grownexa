@@ -14,6 +14,13 @@ export const ENV = {
   get AGENT_SERVICE_API_KEY(): string {
     return process.env.AGENT_SERVICE_API_KEY?.trim() || '';
   },
+  get VERCEL_AI_BYPASS_SECRET(): string {
+    return (
+      process.env.VERCEL_AI_BYPASS_SECRET?.trim() ||
+      process.env.VERCEL_AUTOMATION_BYPASS_SECRET?.trim() ||
+      ''
+    );
+  },
   get SESSION_TTL_MINUTES(): number {
     const val = Number(process.env.SESSION_TTL_MINUTES ?? 120);
     return Number.isFinite(val) && val > 0 ? val : 120;
