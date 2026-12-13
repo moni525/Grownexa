@@ -1,0 +1,26 @@
+services:
+  ai-engine:
+    build:
+      context: ./ai_engine
+    ports:
+      - "8001:8001"
+    environment:
+      - AI_ENGINE_PORT=8001
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+
+  grownexa:
+    build: .
+    ports:
+      - "4100:4100"
+    depends_on:
+      - ai-engine
+    environment:
+      - NODE_ENV=production
+      - PORT=4100
+      - AGENT_SERVICE_URL=${AGENT_SERVICE_URL:-http://ai-engine:8001}
+    volumes:
+      - grownexa_data:/app/server/data
+
+volumes:
+  grownexa_data:

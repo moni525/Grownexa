@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: grownexa-ai-engine
+    runtime: docker
+    dockerfilePath: ./ai_engine/Dockerfile
+    dockerContext: ./ai_engine
+    plan: free
+    envVars:
+      - key: AI_ENGINE_PORT
+        value: "8001"
+
+  - type: web
+    name: grownexa-platform
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "4100"
+      - key: AGENT_SERVICE_URL
+        fromService:
+          type: web
+          name: grownexa-ai-engine
+          property: hostport
