@@ -54,7 +54,9 @@ export interface PersistedDatabase {
   disabledLanguageTags: string[];
 }
 
-const DATA_DIR = path.resolve(process.cwd(), 'server', 'data');
+const DATA_DIR = process.env.VERCEL
+  ? path.join('/tmp', 'grownexa-data')
+  : path.resolve(process.cwd(), 'server', 'data');
 const DB_PATH = path.join(DATA_DIR, 'grownexa-db.json');
 
 export function hashPassword(password: string): string {
