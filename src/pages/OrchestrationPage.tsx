@@ -42,6 +42,7 @@ export const OrchestrationPage: React.FC = () => {
     organization,
     datasets,
     agentMode,
+    gatewayHealth,
     disabledAgentIds,
     orchestrationHistory,
     recordOrchestration,
@@ -140,8 +141,16 @@ export const OrchestrationPage: React.FC = () => {
       </div>
 
       <DemoModeBanner
-        title="GROWNEXA Intelligence Engine (Foundation Graph)"
-        description="Coordinates department agents in parallel and routes outputs to the General Business Strategy Synthesizer. Uses MockAgentAdapter unless Remote Gateway is configured."
+        title={
+          agentMode === 'remote' && gatewayHealth?.upstreamReachable
+            ? 'GROWNEXA Intelligence Engine (Python GraphOrchestrator Live)'
+            : 'GROWNEXA Intelligence Engine (Local DAG Foundation)'
+        }
+        description={
+          agentMode === 'remote' && gatewayHealth?.upstreamReachable
+            ? `Routing cross-department runs to Python FastAPI DAG Orchestrator (${gatewayHealth.mlRuntime ?? 'Scikit-learn'}) with shared context state and HITL approval gates.`
+            : 'Coordinates department agents in parallel and routes outputs to the General Business Strategy Synthesizer. Uses local MockAgentAdapter unless Python ai_engine (:8001) is online.'
+        }
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

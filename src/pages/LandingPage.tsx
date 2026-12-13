@@ -19,7 +19,12 @@ import { BrandLogo } from '../components/ui/BrandLogo';
 import { StatusBadge } from '../components/ui/StatusBadge';
 
 export const LandingPage: React.FC = () => {
-  const { enterDemoWorkspace, isAuthenticated } = useGrownexa();
+  const {
+    enterDemoWorkspace,
+    isAuthenticated,
+    backendOnline,
+    gatewayHealth,
+  } = useGrownexa();
   const navigate = useNavigate();
   const [selectedDeptId, setSelectedDeptId] = useState(DEPARTMENTS[0].id);
 
@@ -297,15 +302,22 @@ export const LandingPage: React.FC = () => {
             <ul className="mt-4 space-y-2 text-xs text-slate-300">
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-                Works immediately in Demo Mode using structured MockAgentAdapter.
+                Works immediately offline with 16 deterministic Rule-Based Spec Calculators + MockAgentAdapter.
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-                Zero hardcoded LLM keys or assumed teammate payload schemas.
+                Connects automatically to Python FastAPI + Scikit-learn ML &amp; DAG Engine (`ai_engine` :8001).
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-                Swappable to a live FastAPI / LangGraph service in one config switch.
+                Status right now:{' '}
+                <span className="font-mono text-cyan-300">
+                  {gatewayHealth?.upstreamReachable
+                    ? `Live Python ML Engine (${gatewayHealth.activeMode})`
+                    : backendOnline
+                      ? 'Express API Online (Local Rule/Mock Active)'
+                      : 'Standalone Browser Sandbox'}
+                </span>
               </li>
             </ul>
           </div>
@@ -328,17 +340,23 @@ export const LandingPage: React.FC = () => {
               </div>
               <div className="flex items-start justify-between gap-3 rounded-xl bg-slate-900/70 p-3 border border-slate-800">
                 <div>
-                  <p className="font-semibold text-white">AI Reasoning, Orchestration & Executive Financial Charts</p>
-                  <p className="text-slate-400 mt-0.5">Dataset-grounded local analytics + structured mock adapter until an external LLM service connects.</p>
+                  <p className="font-semibold text-white">Python FastAPI + Scikit-learn ML &amp; Spec Engines</p>
+                  <p className="text-slate-400 mt-0.5">LinearRegression forecasting, IsolationForest anomaly scans, KMeans segmentation, TF-IDF, Graph DAG orchestrator, and 48 reference spec calculators.</p>
                 </div>
-                <StatusBadge status="Demo" />
+                <StatusBadge status={gatewayHealth?.upstreamReachable ? 'Live' : 'Demo'} />
               </div>
               <div className="flex items-start justify-between gap-3 rounded-xl bg-slate-900/70 p-3 border border-slate-800">
                 <div>
-                  <p className="font-semibold text-white">External LLM Service, Live Billing & Custom Domain Hosting</p>
-                  <p className="text-slate-400 mt-0.5">Awaiting AGENT_SERVICE_URL, Stripe/PostgreSQL, and DNS provider credentials.</p>
+                  <p className="font-semibold text-white">External Cloud LLM Keys, Live Billing &amp; Custom DNS</p>
+                  <p className="text-slate-400 mt-0.5">Optional OPENAI_API_KEY / GEMINI_API_KEY hybrid prose synthesis, Stripe checkout, and custom domain registrar credentials.</p>
                 </div>
-                <StatusBadge status="Integration Required" />
+                <StatusBadge
+                  status={
+                    gatewayHealth?.openaiConfigured || gatewayHealth?.geminiConfigured
+                      ? 'Live'
+                      : 'Integration Required'
+                  }
+                />
               </div>
             </div>
           </div>

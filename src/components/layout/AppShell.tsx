@@ -46,6 +46,7 @@ export const AppShell: React.FC = () => {
     organization,
     agentMode,
     backendOnline,
+    gatewayHealth,
     syncError,
     clearSyncError,
     approvals,
@@ -210,10 +211,22 @@ export const AppShell: React.FC = () => {
           <div className="flex items-center justify-between text-slate-300 font-medium">
             <span className="flex items-center gap-1.5">
               <Cpu className="h-3.5 w-3.5 text-cyan-400" />
-              Adapter
+              Engine
             </span>
-            <span className={agentMode === 'mock' ? 'text-cyan-300' : 'text-amber-300'}>
-              {agentMode === 'mock' ? 'Dataset/Mock' : 'Gateway'}
+            <span
+              className={
+                agentMode === 'remote' && gatewayHealth?.upstreamReachable
+                  ? 'text-emerald-300'
+                  : agentMode === 'remote'
+                    ? 'text-amber-300'
+                    : 'text-cyan-300'
+              }
+            >
+              {agentMode === 'remote' && gatewayHealth?.upstreamReachable
+                ? 'Python ML (:8001)'
+                : agentMode === 'remote'
+                  ? 'Gateway Offline'
+                  : 'Rule/Mock Engine'}
             </span>
           </div>
           <div className="mt-1 flex items-center justify-between text-slate-400">

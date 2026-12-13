@@ -6,9 +6,11 @@ import {
   CheckCircle2,
   Download,
   FlaskConical,
+  Mic,
   Play,
   ShieldAlert,
   Sparkles,
+  Volume2,
 } from 'lucide-react';
 import { AGENT_MAP } from '../data/agents';
 import { DEPARTMENT_MAP } from '../data/departments';
@@ -88,6 +90,7 @@ const AgentWorkspaceView: React.FC<{
     organization,
     datasets,
     agentMode,
+    gatewayHealth,
     disabledAgentIds,
     executionHistory,
     recordExecution,
@@ -102,6 +105,68 @@ const AgentWorkspaceView: React.FC<{
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<AgentExecutionResult | null>(null);
+  const [voiceInput, setVoiceInput] = useState('Welcome to GROWNEXA multilingual voice intelligence.');
+  const [listening, setListening] = useState(false);
+  const [voiceNote, setVoiceNote] = useState<string | null>(null);
+
+  const isVoiceAgent = ['lang-stt', 'lang-tts', 'lang-voice-translation', 'cs-call-center'].includes(agent.id);
+
+  const handleSpeakTts = () => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      setVoiceNote('Browser speechSynthesis is unavailable in this environment.');
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(voiceInput || result?.summary || agent.description);
+    utter.lang = organization.languageTag || 'en-US';
+    window.speechSynthesis.speak(utter);
+    setVoiceNote(`Playing live browser TTS (${utter.lang}).`);
+  };
+
+  const handleListenStt = () => {
+    const win = window as unknown as {
+      SpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        onresult: (ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
+        onerror: () => void;
+        onend: () => void;
+        start: () => void;
+      };
+      webkitSpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        onresult: (ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
+        onerror: () => void;
+        onend: () => void;
+        start: () => void;
+      };
+    };
+    const Rec = win.SpeechRecognition ?? win.webkitSpeechRecognition;
+    if (!Rec) {
+      setVoiceNote('Browser microphone SpeechRecognition requires Chrome/Edge HTTPS.');
+      return;
+    }
+    const recognition = new Rec();
+    recognition.lang = organization.languageTag || 'en-US';
+    recognition.interimResults = false;
+    setListening(true);
+    setVoiceNote('Listening via browser microphone...');
+    recognition.onresult = (ev) => {
+      const text = ev.results[0]?.[0]?.transcript ?? '';
+      if (text) {
+        setVoiceInput(text);
+        setFormValues((prev) => ({ ...prev, businessContext: text }));
+        setVoiceNote(`Transcribed: "${text}"`);
+      }
+    };
+    recognition.onerror = () => {
+      setListening(false);
+      setVoiceNote('Microphone access denied or unavailable.');
+    };
+    recognition.onend = () => setListening(false);
+    recognition.start();
+  };
 
   const department = DEPARTMENT_MAP[agent.departmentId];
   const agentRuns = executionHistory.filter((r) => r.agentId === agent.id);
@@ -206,9 +271,19 @@ const AgentWorkspaceView: React.FC<{
         </div>
 
         <div className="shrink-0 rounded-xl border border-slate-800 bg-slate-900/70 px-3.5 py-2 text-xs">
-          <span className="text-slate-400">Adapter: </span>
-          <span className="font-semibold text-cyan-300">
-            {agentMode === 'mock' ? 'MockAgentAdapter (Demo)' : 'RemoteHttpAgentAdapter'}
+          <span className="text-slate-400">Runtime: </span>
+          <span
+            className={`font-semibold ${
+              agentMode === 'remote' && gatewayHealth?.upstreamReachable
+                ? 'text-emerald-300'
+                : 'text-cyan-300'
+            }`}
+          >
+            {agentMode === 'remote' && gatewayHealth?.upstreamReachable
+              ? `Python ML Engine (${gatewayHealth.activeMode})`
+              : agentMode === 'remote'
+                ? 'Remote Gateway (Offline)'
+                : 'Rule-Based + Mock Engine'}
           </span>
         </div>
       </div>
@@ -359,6 +434,40 @@ const AgentWorkspaceView: React.FC<{
               ))}
             </div>
           </div>
+
+          {isVoiceAgent && (
+            <div className="pt-3 border-t border-slate-800/80 space-y-2.5">
+              <p className="text-[11px] font-semibold text-cyan-300">
+                Live Browser Voice Console (Web Speech API)
+              </p>
+              <input
+                type="text"
+                value={voiceInput}
+                onChange={(e) => setVoiceInput(e.target.value)}
+                className="w-full rounded-xl border border-slate-700/80 bg-slate-900/80 px-3 py-2 text-xs text-white"
+              />
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={handleListenStt}
+                  disabled={listening}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/35 bg-cyan-500/15 px-3 py-1.5 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-60"
+                >
+                  <Mic className="h-3.5 w-3.5" />
+                  {listening ? 'Listening...' : 'Mic Speech-to-Text'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSpeakTts}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-violet-500/35 bg-violet-500/15 px-3 py-1.5 text-[11px] font-semibold text-violet-200 hover:bg-violet-500/25"
+                >
+                  <Volume2 className="h-3.5 w-3.5" />
+                  Play Text-to-Speech
+                </button>
+              </div>
+              {voiceNote && <p className="text-[11px] text-emerald-300">{voiceNote}</p>}
+            </div>
+          )}
         </form>
 
         {/* Output Panel Column */}

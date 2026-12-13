@@ -193,7 +193,15 @@ export const LinguaPage: React.FC = () => {
                     </td>
                     <td className="px-3 py-2.5 text-[11px]">
                       <span className="text-slate-200">{lang.aiTextSupport}</span> •{' '}
-                      <span className="text-amber-300">{lang.speechSupport}</span>
+                      <span
+                        className={
+                          lang.speechSupport === 'Live (Web Speech)'
+                            ? 'text-emerald-300'
+                            : 'text-slate-500'
+                        }
+                      >
+                        {lang.speechSupport}
+                      </span>
                     </td>
                     <td className="px-3 py-2.5 text-right">
                       <button

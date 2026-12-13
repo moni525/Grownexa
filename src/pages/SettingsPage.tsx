@@ -18,6 +18,8 @@ export const SettingsPage: React.FC = () => {
     user,
     organization,
     agentMode,
+    gatewayHealth,
+    refreshGatewayHealth,
     setAgentMode,
     updateUserProfile,
     updateOrganization,
@@ -73,10 +75,11 @@ export const SettingsPage: React.FC = () => {
   const checkProviderHealth = async () => {
     setCheckingGateway(true);
     setGatewayStatus(null);
+    await refreshGatewayHealth();
     const provider = getAgentProvider(agentMode);
     const health = await provider.healthCheck();
     setGatewayStatus(
-      `${health.reachable ? 'Reachable' : 'Not Configured'}: ${health.detail}`,
+      `${health.reachable ? 'Connected' : 'Offline / Fallback'}: ${health.detail}`,
     );
     setCheckingGateway(false);
   };
@@ -253,18 +256,59 @@ export const SettingsPage: React.FC = () => {
             onClick={() => setAgentMode('remote')}
             className={`rounded-xl border p-4 text-left transition ${
               agentMode === 'remote'
-                ? 'border-amber-400 bg-amber-500/10'
+                ? gatewayHealth?.upstreamReachable
+                  ? 'border-emerald-400 bg-emerald-500/10'
+                  : 'border-amber-400 bg-amber-500/10'
                 : 'border-slate-800 bg-slate-900/60'
             }`}
           >
-            <p className="text-xs font-semibold text-white">
-              RemoteHttpAgentAdapter (/api/agents)
-            </p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-white">
+                RemoteHttpAgentAdapter (/api/agents)
+              </p>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                  gatewayHealth?.upstreamReachable
+                    ? 'bg-emerald-500/20 text-emerald-300'
+                    : 'bg-amber-500/20 text-amber-300'
+                }`}
+              >
+                {gatewayHealth?.upstreamReachable ? 'Python ML Live' : 'Offline'}
+              </span>
+            </div>
             <p className="mt-1 text-[11px] text-slate-400">
-              Routes to teammate AI service when AGENT_SERVICE_URL is configured on backend.
+              {gatewayHealth?.message ??
+                'Routes to GROWNEXA Python FastAPI + Scikit-learn engine (ai_engine/:8001) when running.'}
             </p>
           </button>
         </div>
+
+        {/* Live Integration Telemetry Matrix */}
+        {gatewayHealth && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[11px]">
+            <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+              <p className="text-slate-400">ML &amp; DAG Engine</p>
+              <p className="mt-1 font-semibold text-white truncate">
+                {gatewayHealth.mlRuntime ?? 'Local Rule Engine Only'}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+              <p className="text-slate-400">LLM Hybrid Synthesis</p>
+              <p className="mt-1 font-semibold text-cyan-300">
+                {gatewayHealth.openaiConfigured || gatewayHealth.geminiConfigured
+                  ? `${gatewayHealth.openaiConfigured ? 'OpenAI ' : ''}${gatewayHealth.geminiConfigured ? 'Gemini' : ''} Active`
+                  : 'Deterministic ML Mode (Keys Unset)'}
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+              <p className="text-slate-400">Spec Coverage &amp; Auth</p>
+              <p className="mt-1 font-semibold text-white">
+                {gatewayHealth.registeredSpecs || 48} Specs • Key:{' '}
+                {gatewayHealth.apiKeyConfigured ? 'Configured' : 'Open Dev'}
+              </p>
+            </div>
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
           <button

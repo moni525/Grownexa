@@ -64,16 +64,28 @@ export class RemoteHttpAgentAdapter implements IAgentProvider {
       }
       const data = (await res.json()) as {
         remoteConfigured?: boolean;
+        upstreamReachable?: boolean;
         apiKeyConfigured?: boolean;
+        mlRuntime?: string | null;
+        registeredSpecs?: number;
+        activeMode?: string;
+        openaiConfigured?: boolean;
+        geminiConfigured?: boolean;
         message?: string;
       };
+      const reachable = Boolean(data.remoteConfigured && data.upstreamReachable);
+      const llmNote =
+        data.openaiConfigured || data.geminiConfigured
+          ? `LLM Hybrid (${data.openaiConfigured ? 'OpenAI ' : ''}${data.geminiConfigured ? 'Gemini' : ''})`.trim()
+          : 'Deterministic ML + Rule Engine';
       return {
-        reachable: Boolean(data.remoteConfigured),
+        reachable,
         mode: 'remote',
-        detail: `${
-          data.message ??
-          'Remote AI agent service is not configured yet (set AGENT_SERVICE_URL on the backend).'
-        } (API Key: ${data.apiKeyConfigured ? 'Configured' : 'Unset'})`,
+        detail: `${data.message ?? 'Remote AI gateway status checked.'} • Mode: ${
+          data.activeMode ?? llmNote
+        }${data.registeredSpecs ? ` • Specs: ${data.registeredSpecs}` : ''} • API Key: ${
+          data.apiKeyConfigured ? 'Configured' : 'Unset'
+        }`,
       };
     } catch {
       return {

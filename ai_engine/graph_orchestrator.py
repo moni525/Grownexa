@@ -53,8 +53,10 @@ class GraphOrchestrator:
                 dept, (f"{dept}-lead", f"{dept.title()} Lead Agent")
             )
             if req.agentIds and idx - 1 < len(req.agentIds):
-                # Keep specified agentId if provided for that slot
-                pass
+                requested_id = req.agentIds[idx - 1]
+                if requested_id and requested_id != "gen-strategy":
+                    agent_id = requested_id
+                    agent_name = requested_id.replace("-", " ").title()
 
             res = execute_specialized_agent(
                 ExecuteAgentRequest(

@@ -12,11 +12,25 @@ import type {
   WorkflowDefinition,
 } from '../types/domain';
 
+export interface GatewayHealthPayload {
+  remoteConfigured: boolean;
+  upstreamReachable: boolean;
+  apiKeyConfigured: boolean;
+  mlRuntime: string | null;
+  registeredSpecs: number;
+  activeMode: string;
+  openaiConfigured: boolean;
+  geminiConfigured: boolean;
+  message: string;
+}
+
 export interface BackendHealth {
   ok: boolean;
   service: string;
   mode: string;
   agentGatewayConfigured: boolean;
+  agentGatewayReachable?: boolean;
+  aiEngineMode?: string;
 }
 
 export interface WorkspaceSnapshot {
@@ -39,6 +53,8 @@ export interface AdminOverviewPayload {
   disabledAgentIds: string[];
   disabledLanguageTags: string[];
   agentGatewayConfigured: boolean;
+  agentGatewayReachable?: boolean;
+  gatewayHealth?: GatewayHealthPayload;
 }
 
 const TOKEN_STORAGE_KEY = 'grownexa_session_token_v1';
@@ -82,6 +98,8 @@ async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
 
 export const apiService = {
   checkHealth: () => requestJson<BackendHealth>('/api/health'),
+
+  getGatewayHealth: () => requestJson<GatewayHealthPayload>('/api/agents/gateway-health'),
 
   getWorkspace: () => requestJson<WorkspaceSnapshot>('/api/workspace'),
 

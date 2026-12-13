@@ -9,6 +9,7 @@ import {
 import { getScriptDirection } from '../data/linguaCatalog';
 import {
   apiService,
+  type GatewayHealthPayload,
   getStoredToken,
   setStoredToken,
   type WorkspaceSnapshot,
@@ -83,6 +84,7 @@ export const GrownexaProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const [agentMode, setAgentMode] = useState<AgentProviderMode>('mock');
   const [backendOnline, setBackendOnline] = useState<boolean>(false);
+  const [gatewayHealth, setGatewayHealth] = useState<GatewayHealthPayload | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [datasets, setDatasets] = useState<DatasetRecord[]>(DEMO_DATASETS);
   const [workflows, setWorkflows] = useState<WorkflowDefinition[]>(DEMO_WORKFLOWS);
@@ -133,6 +135,18 @@ export const GrownexaProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, [auth, organization]);
 
+  const refreshGatewayHealth = useCallback(async () => {
+    try {
+      const gh = await apiService.getGatewayHealth();
+      setGatewayHealth(gh);
+      if (gh.remoteConfigured && gh.upstreamReachable) {
+        setAgentMode('remote');
+      }
+    } catch {
+      // backend offline
+    }
+  }, []);
+
   useEffect(() => {
     let active = true;
     apiService
@@ -140,13 +154,26 @@ export const GrownexaProvider: React.FC<{ children: React.ReactNode }> = ({
       .then((h) => {
         if (active && h.ok) {
           setBackendOnline(true);
-          if (h.agentGatewayConfigured) {
+          if (h.agentGatewayReachable) {
             setAgentMode('remote');
           }
         }
       })
       .catch(() => {
         if (active) setBackendOnline(false);
+      });
+
+    apiService
+      .getGatewayHealth()
+      .then((gh) => {
+        if (!active) return;
+        setGatewayHealth(gh);
+        if (gh.remoteConfigured && gh.upstreamReachable) {
+          setAgentMode('remote');
+        }
+      })
+      .catch(() => {
+        // ignore
       });
 
     if (auth.isAuthenticated && getStoredToken()) {
@@ -607,6 +634,8 @@ export const GrownexaProvider: React.FC<{ children: React.ReactNode }> = ({
         organization,
         agentMode,
         backendOnline,
+        gatewayHealth,
+        refreshGatewayHealth,
         syncError,
         clearSyncError: () => setSyncError(null),
         datasets,

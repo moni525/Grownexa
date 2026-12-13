@@ -1,5 +1,10 @@
+import fs from 'node:fs';
 import { createApp } from './app';
 import { ENV } from './config/env';
+
+if (fs.existsSync('.env') && typeof process.loadEnvFile === 'function') {
+  process.loadEnvFile('.env');
+}
 
 const app = createApp();
 

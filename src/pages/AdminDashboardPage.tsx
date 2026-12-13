@@ -147,15 +147,28 @@ export const AdminDashboardPage: React.FC = () => {
 
           {/* System & Gateway Health */}
           <div className="glass-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <ShieldAlert className="h-4 w-4 text-cyan-400" />
-              <span className="font-semibold text-white">External AI Gateway:</span>
-              <span className="font-mono text-amber-300">
-                {data.agentGatewayConfigured ? 'Configured' : 'Not Configured (Mock Sandbox Active)'}
+              <span className="font-semibold text-white">AI Execution Gateway:</span>
+              <span
+                className={`font-mono ${
+                  data.agentGatewayReachable
+                    ? 'text-emerald-300'
+                    : data.agentGatewayConfigured
+                      ? 'text-amber-300'
+                      : 'text-cyan-300'
+                }`}
+              >
+                {data.agentGatewayReachable
+                  ? `Live Connected (${data.gatewayHealth?.activeMode ?? 'Python ML Engine'})`
+                  : data.agentGatewayConfigured
+                    ? 'Configured (Upstream Offline — Run npm run dev:ai)'
+                    : 'Not Configured (Local Rule-Based Sandbox)'}
               </span>
             </div>
             <span className="text-slate-400">
               WebStudio Projects: {websites.length} • Disabled Agents: {data.disabledAgentIds.length}
+              {data.gatewayHealth?.registeredSpecs ? ` • Specs: ${data.gatewayHealth.registeredSpecs}` : ''}
             </span>
           </div>
 

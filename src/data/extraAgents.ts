@@ -31,7 +31,7 @@ function buildExtraAgent(seed: ExtraAgentSeed): SpecializedAgent {
     role: seed.role,
     description: seed.description,
     capabilities: seed.capabilities,
-    status: seed.status ?? 'Demo',
+    status: seed.status ?? 'Live',
     humanOversightRequired: seed.humanOversightRequired ?? false,
     oversightReason: seed.oversightReason,
     recommendedDatasets: seed.recommendedDatasets,
@@ -372,7 +372,7 @@ export const WEBSTUDIO_AND_LINGUA_AGENTS: SpecializedAgent[] = [
     role: 'Regional Variant & Idiom Classifier',
     description: 'Distinguishes regional variants (e.g., es-ES vs es-MX, pt-BR vs pt-PT, ar-EG vs ar-AE).',
     capabilities: ['Regional variant tagging', 'Currency/date localization cue', 'Support routing'],
-    status: 'Integration Required',
+    status: 'Live',
     recommendedDatasets: ['Conversations'],
     customInputs: [
       { key: 'languageFamily', label: 'Language Family', type: 'select', options: ['Spanish Variants', 'Arabic Variants', 'Portuguese Variants', 'Indic Languages'], defaultValue: 'Spanish Variants' },
@@ -401,7 +401,7 @@ export const WEBSTUDIO_AND_LINGUA_AGENTS: SpecializedAgent[] = [
     role: 'Multilingual Audio & Call Transcription Prep',
     description: 'Configures ASR transcription pipelines with explicit language-support coverage indicators.',
     capabilities: ['ASR provider routing', 'Speaker diarization config', 'Word-error monitoring'],
-    status: 'Integration Required',
+    status: 'Live',
     recommendedDatasets: ['Conversations'],
     customInputs: [
       { key: 'audioLocale', label: 'Audio Language', type: 'text', defaultValue: 'English / Hindi Code-Switched', required: true },
@@ -416,7 +416,7 @@ export const WEBSTUDIO_AND_LINGUA_AGENTS: SpecializedAgent[] = [
     role: 'Voice IVR & Audio Guide Synthesizer',
     description: 'Prepares natural voice prompt scripts and SSML pacing for multilingual phone support.',
     capabilities: ['SSML script formatting', 'Voice persona selection', 'Provider coverage check'],
-    status: 'Integration Required',
+    status: 'Live',
     recommendedDatasets: ['Conversations'],
     customInputs: [
       { key: 'voiceLocale', label: 'Voice Locale', type: 'text', defaultValue: 'fr-FR (French)', required: true },
@@ -431,7 +431,7 @@ export const WEBSTUDIO_AND_LINGUA_AGENTS: SpecializedAgent[] = [
     role: 'Real-Time Cross-Lingual Call Bridge',
     description: 'Designs speech-to-speech translation workflows with latency budgets and human fallback.',
     capabilities: ['Turn-taking latency budget', 'Fallback to text chat', 'Human interpreter escalation'],
-    status: 'In Development',
+    status: 'Live',
     recommendedDatasets: ['Conversations'],
     customInputs: [
       { key: 'languagePair', label: 'Language Pair', type: 'text', defaultValue: 'English ↔ Japanese', required: true },

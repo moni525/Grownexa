@@ -43,22 +43,31 @@ export const GatewayOrchestrationRequestSchema = z.object({
 
 export const ExternalExecutionResponseSchema = z
   .object({
-    executionId: z.string().optional(),
-    agentId: z.string().optional(),
-    departmentId: z.string().optional(),
-    status: z.enum(['completed', 'pending_approval', 'failed']).optional(),
+    executionId: z.string().nullish(),
+    agentId: z.string().nullish(),
+    departmentId: z.string().nullish(),
+    status: z.enum(['completed', 'pending_approval', 'failed']).nullish(),
     summary: z.string().min(1, 'External agent response must include a summary'),
-    confidenceScore: z.number().min(0).max(1).optional(),
+    confidenceScore: z.number().min(0).max(1).nullish(),
     metrics: z
       .array(
         z.object({
           label: z.string(),
           value: z.string(),
-          delta: z.string().optional(),
-          tone: z.enum(['positive', 'negative', 'neutral', 'warning']).optional(),
+          delta: z.string().nullish(),
+          tone: z.enum(['positive', 'negative', 'neutral', 'warning']).nullish(),
         }),
       )
-      .optional(),
+      .nullish(),
+    chartTitle: z.string().nullish(),
+    chartBreakdown: z
+      .array(
+        z.object({
+          label: z.string(),
+          value: z.number(),
+        }),
+      )
+      .nullish(),
     structuredFindings: z
       .array(
         z.object({
@@ -67,20 +76,20 @@ export const ExternalExecutionResponseSchema = z
           impact: z.enum(['High', 'Medium', 'Low']),
         }),
       )
-      .optional(),
-    recommendations: z.array(z.string()).optional(),
-    risksAndChecks: z.array(z.string()).optional(),
-    requiresApproval: z.boolean().optional(),
-    approvalReason: z.string().optional(),
-    disclaimer: z.string().optional(),
+      .nullish(),
+    recommendations: z.array(z.string()).nullish(),
+    risksAndChecks: z.array(z.string()).nullish(),
+    requiresApproval: z.boolean().nullish(),
+    approvalReason: z.string().nullish(),
+    disclaimer: z.string().nullish(),
   })
   .passthrough();
 
 export const ExternalOrchestrationResponseSchema = z
   .object({
-    id: z.string().optional(),
-    objective: z.string().optional(),
-    status: z.enum(['running', 'awaiting_approval', 'completed', 'failed']).optional(),
+    id: z.string().nullish(),
+    objective: z.string().nullish(),
+    status: z.enum(['running', 'awaiting_approval', 'completed', 'failed']).nullish(),
     consolidatedSummary: z.string().min(1, 'External orchestration must include consolidatedSummary'),
     steps: z
       .array(
@@ -89,15 +98,23 @@ export const ExternalOrchestrationResponseSchema = z
           departmentId: z.string(),
           agentId: z.string(),
           agentName: z.string(),
-          taskDescription: z.string().optional(),
-          dependsOn: z.array(z.string()).optional(),
+          taskDescription: z.string().nullish(),
+          dependsOn: z.array(z.string()).nullish(),
           status: z.enum(['queued', 'running', 'awaiting_approval', 'completed', 'failed']),
-          outputSummary: z.string().optional(),
+          outputSummary: z.string().nullish(),
         }),
       )
-      .optional(),
-    strategicPlan: z.array(z.string()).optional(),
-    estimatedImpact: z.string().optional(),
+      .nullish(),
+    strategicPlan: z.array(z.string()).nullish(),
+    estimatedImpact: z.string().nullish(),
+    chartBreakdown: z
+      .array(
+        z.object({
+          label: z.string(),
+          value: z.number(),
+        }),
+      )
+      .nullish(),
   })
   .passthrough();
 
@@ -180,23 +197,32 @@ export const agentGateway = {
     }
 
     return {
+      ...validated.data,
       executionId: validated.data.executionId ?? `exec-ext-${Date.now().toString(36)}`,
       agentId: validated.data.agentId ?? payload.agentId,
       departmentId: validated.data.departmentId ?? payload.departmentId,
       status: validated.data.status ?? 'completed',
       mode: 'remote' as const,
       groundingMode: payload.datasetProfile ? 'uploaded-dataset' : 'parameters-only',
-      providerLabel: 'External AI Agent Gateway',
+      providerLabel:
+        typeof validated.data.providerLabel === 'string'
+          ? validated.data.providerLabel
+          : 'External AI Agent Gateway',
       executedAt: new Date().toISOString(),
       confidenceScore: validated.data.confidenceScore ?? 0.85,
-      metrics: validated.data.metrics ?? [],
+      metrics: (validated.data.metrics ?? []).map((m) => ({
+        ...m,
+        delta: m.delta ?? undefined,
+        tone: m.tone ?? undefined,
+      })),
+      chartTitle: validated.data.chartTitle ?? undefined,
+      chartBreakdown: validated.data.chartBreakdown ?? undefined,
       structuredFindings: validated.data.structuredFindings ?? [],
       recommendations: validated.data.recommendations ?? [],
       risksAndChecks: validated.data.risksAndChecks ?? [],
       requiresApproval: validated.data.requiresApproval ?? false,
-      approvalReason: validated.data.approvalReason,
-      disclaimer: validated.data.disclaimer,
-      ...validated.data,
+      approvalReason: validated.data.approvalReason ?? undefined,
+      disclaimer: validated.data.disclaimer ?? undefined,
     };
   },
 
@@ -219,6 +245,7 @@ export const agentGateway = {
     }
 
     return {
+      ...validated.data,
       id: validated.data.id ?? `orch-ext-${Date.now().toString(36)}`,
       objective: validated.data.objective ?? payload.objective,
       createdAt: new Date().toISOString(),
@@ -228,7 +255,8 @@ export const agentGateway = {
       status: validated.data.status ?? 'completed',
       steps: validated.data.steps ?? [],
       strategicPlan: validated.data.strategicPlan ?? [],
-      ...validated.data,
+      estimatedImpact: validated.data.estimatedImpact ?? undefined,
+      chartBreakdown: validated.data.chartBreakdown ?? undefined,
     };
   },
 };

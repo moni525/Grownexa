@@ -1,3 +1,9 @@
+try {
+  process.loadEnvFile?.();
+} catch {
+  // Ignore when .env is absent (e.g., cloud deployments using injected env vars)
+}
+
 export const ENV = {
   get PORT(): number {
     return Number(process.env.PORT ?? 4100);

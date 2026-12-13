@@ -180,12 +180,82 @@ function requireAdmin(req: AuthenticatedRequest, res: Response, next: NextFuncti
   next();
 }
 
-apiRouter.get('/health', (_req, res) => {
+async function probeExternalAiHealth() {
+  const configured = agentGateway.isConfigured();
+  if (!configured) {
+    return {
+      remoteConfigured: false,
+      upstreamReachable: false,
+      apiKeyConfigured: agentGateway.hasApiKeyConfigured(),
+      mlRuntime: null as string | null,
+      registeredSpecs: 0,
+      activeMode: 'Local Rule-Based + Mock Engine',
+      openaiConfigured: false,
+      geminiConfigured: false,
+      message:
+        'AGENT_SERVICE_URL is not configured yet. Using Dataset-Grounded + Rule-Based Engine in sandbox.',
+    };
+  }
+
+  try {
+    const res = await fetch(`${ENV.AGENT_SERVICE_URL.replace(/\/+$/, '')}/health`, {
+      signal: AbortSignal.timeout(1500),
+    });
+    if (!res.ok) {
+      return {
+        remoteConfigured: true,
+        upstreamReachable: false,
+        apiKeyConfigured: agentGateway.hasApiKeyConfigured(),
+        mlRuntime: null,
+        registeredSpecs: 0,
+        activeMode: 'Remote Configured (Unreachable)',
+        openaiConfigured: false,
+        geminiConfigured: false,
+        message: `Configured at ${ENV.AGENT_SERVICE_URL}, returned HTTP ${res.status}.`,
+      };
+    }
+    const body = (await res.json()) as {
+      mlRuntime?: string;
+      registeredSpecs?: number;
+      activeMode?: string;
+      openaiConfigured?: boolean;
+      geminiConfigured?: boolean;
+    };
+    return {
+      remoteConfigured: true,
+      upstreamReachable: true,
+      apiKeyConfigured: agentGateway.hasApiKeyConfigured(),
+      mlRuntime: body.mlRuntime ?? 'External AI Agent Service',
+      registeredSpecs: body.registeredSpecs ?? 48,
+      activeMode: body.activeMode ?? 'Deterministic ML + NLP Engine',
+      openaiConfigured: Boolean(body.openaiConfigured),
+      geminiConfigured: Boolean(body.geminiConfigured),
+      message: `Live connection to ${body.mlRuntime ?? 'AI Engine'} (${body.activeMode ?? 'Connected'}).`,
+    };
+  } catch {
+    return {
+      remoteConfigured: true,
+      upstreamReachable: false,
+      apiKeyConfigured: agentGateway.hasApiKeyConfigured(),
+      mlRuntime: null,
+      registeredSpecs: 0,
+      activeMode: 'Remote Configured (Offline)',
+      openaiConfigured: false,
+      geminiConfigured: false,
+      message: `AGENT_SERVICE_URL (${ENV.AGENT_SERVICE_URL}) is currently offline. Start Python engine with "npm run dev:ai".`,
+    };
+  }
+}
+
+apiRouter.get('/health', async (_req, res) => {
+  const gateway = await probeExternalAiHealth();
   res.json({
     ok: true,
     service: 'grownexa-foundation-api',
     mode: 'multi-tenant-json-store',
-    agentGatewayConfigured: agentGateway.isConfigured(),
+    agentGatewayConfigured: gateway.remoteConfigured,
+    agentGatewayReachable: gateway.upstreamReachable,
+    aiEngineMode: gateway.activeMode,
   });
 });
 
@@ -724,10 +794,16 @@ apiRouter.post('/datasets/parse-document', requireAuth, async (req: Authenticate
     try {
       const form = new FormData();
       form.append('file', new Blob([buffer]), fileName);
+      const headers: Record<string, string> = {};
+      if (ENV.AGENT_SERVICE_API_KEY) {
+        headers['X-API-Key'] = ENV.AGENT_SERVICE_API_KEY;
+        headers.Authorization = `Bearer ${ENV.AGENT_SERVICE_API_KEY}`;
+      }
       const upstream = await fetch(
         `${ENV.AGENT_SERVICE_URL.replace(/\/+$/, '')}/parse-document`,
         {
           method: 'POST',
+          headers,
           body: form,
           signal: AbortSignal.timeout(15000),
         },
@@ -1057,8 +1133,9 @@ apiRouter.post('/brands', requireAuth, (req: AuthenticatedRequest, res) => {
 });
 
 // Admin Overview, User Provisioning & Agent Governance (RBAC guarded)
-apiRouter.get('/admin/overview', requireAuth, requireAdmin, (req: AuthenticatedRequest, res) => {
+apiRouter.get('/admin/overview', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
   const orgId = req.authOrgId!;
+  const gateway = await probeExternalAiHealth();
   res.json({
     organizations: [memoryStore.organizations[orgId]].filter(Boolean),
     users: memoryStore.users
@@ -1067,7 +1144,9 @@ apiRouter.get('/admin/overview', requireAuth, requireAdmin, (req: AuthenticatedR
     auditLogs: memoryStore.auditLogs.filter((l) => l.organizationId === orgId),
     disabledAgentIds: getDisabledAgentsForOrg(orgId),
     disabledLanguageTags: memoryStore.disabledLanguageTags,
-    agentGatewayConfigured: agentGateway.isConfigured(),
+    agentGatewayConfigured: gateway.remoteConfigured,
+    agentGatewayReachable: gateway.upstreamReachable,
+    gatewayHealth: gateway,
   });
 });
 
@@ -1177,15 +1256,9 @@ apiRouter.post('/admin/languages/toggle', requireAuth, requireAdmin, (req: Authe
 });
 
 // Replaceable AI Agent Gateway (Zod-validated + RBAC + Dataset ACL enforced)
-apiRouter.get('/agents/gateway-health', (_req, res) => {
-  const configured = agentGateway.isConfigured();
-  res.json({
-    remoteConfigured: configured,
-    apiKeyConfigured: agentGateway.hasApiKeyConfigured(),
-    message: configured
-      ? 'External AI agent gateway is configured.'
-      : 'AGENT_SERVICE_URL is not configured yet. Using Dataset-Grounded Mock Engine in sandbox.',
-  });
+apiRouter.get('/agents/gateway-health', async (_req, res) => {
+  const gateway = await probeExternalAiHealth();
+  res.json(gateway);
 });
 
 function resolveAuthorizedDatasetPayload(

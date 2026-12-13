@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { AgentProviderMode } from '../services/agentIntegration/agentRegistry';
+import type { GatewayHealthPayload } from '../services/apiClient';
 import type {
   AgentExecutionResult,
   ApprovalItem,
@@ -20,6 +21,8 @@ export interface GrownexaContextValue {
   organization: OrganizationProfile;
   agentMode: AgentProviderMode;
   backendOnline: boolean;
+  gatewayHealth: GatewayHealthPayload | null;
+  refreshGatewayHealth: () => Promise<void>;
   syncError: string | null;
   clearSyncError: () => void;
   datasets: DatasetRecord[];
