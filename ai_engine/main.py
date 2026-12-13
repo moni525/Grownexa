@@ -64,6 +64,11 @@ def verify_service_api_key(
         )
 
 
+@app.get("/")
+def root():
+    return {"ok": True, "service": "GROWNEXA Intelligence Engine", **get_llm_provider_status()}
+
+
 @app.get("/health")
 def health():
     return {"ok": True, **get_llm_provider_status()}

@@ -3,6 +3,7 @@
   "framework": "fastapi",
   "buildCommand": "python3 --version",
   "fluid": true,
+  "rewrites": [],
   "functions": {
     "main.py": {
       "maxDuration": 60,
